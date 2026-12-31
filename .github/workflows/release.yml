@@ -1,0 +1,51 @@
+name: Simple Media Downloader Lite Windows Build CD
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Download yt-dlp.exe
+      uses: robinraju/release-downloader@v1
+      with:
+        repository: yt-dlp/yt-dlp
+        latest: true
+        fileName: yt-dlp.exe
+        out-file-path: .
+
+    - name: Set up FFmpeg
+      id: setup-ffmpeg
+      uses: FedericoCarboni/setup-ffmpeg@v3
+
+    - name: Move ffmpeg.exe to project root
+      run: Copy-Item "${{ steps.setup-ffmpeg.outputs.ffmpeg-path }}\ffmpeg.exe" .
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: "10.0.x"
+
+    - name: Restore C# dependencies
+      run: dotnet restore -r win-x64
+
+    - name: Build and publish C# application binary
+      run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+
+    - name: Upload to GitHub Release
+      uses: softprops/action-gh-release@v3
+      with:
+        files: |
+          ./publish/SimpleMediaDownloaderLite.exe
+          ./publish/ffmpeg.exe
+          ./publish/yt-dlp.exe
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
