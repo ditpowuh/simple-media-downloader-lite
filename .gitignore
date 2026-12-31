@@ -1,0 +1,8 @@
+bin
+obj
+*.exe
+*.bat
+*.wav
+*.mp3
+*.mp4
+-*
